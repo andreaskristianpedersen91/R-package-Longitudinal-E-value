@@ -1,0 +1,57 @@
+---
+title: "SDEconfounder"
+output: rmarkdown::pdf_document
+vignette: >
+  %\VignetteIndexEntry{SDEconfounder}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup, include=FALSE}
+library(LongitudinalEvalue)
+library(yuima)
+data("ESRALI", package = "LongitudinalEvalue")
+```
+# Introduction
+This vignette shows how one can simulate simulate a confounder process $U_t$ in continuous time which is able to explain the discrepancy between observed and true causal association between a binary exposure $X_t$ and outcome $Y_t$. The information needed is the association the confounder has with the exposure and the observed association and the only assumptions are the association are scalars and the confounder is continuous semimartingale. We propose two methods- a parametric and unparametric. 
+# Example - ESRALI trial
+The example we will use is the ESRALI trial- a cross over study, assesing the association between coventional and robot assisted laparoscopic surgery for hernia patient in relation to RULA score for the surgeons. The RULA-score was estimated in 60Hz, enabling the possibility to use stochastic differential equation to analyze the association. In the study they found no significant difference between the two operational method, in contrast to other studies. A clinical plasusible explanation was incorrect adjustment of the arms chair, thus leaving a highger strain for the surgeons and their respective RULA-score. A clinical significant difference between the methods would be 1. We will use our method to assess how this increased should evolve over time, and whether this could be a possible explanation.
+## Parametric approach
+When using the parametric approach, the first step is to fit a stochastic differential equation. This can be done by the \proglang{yuima}-package. The code can be seen below
+```{r qmlefitting, eval=FALSE}
+Delta<-1/228
+drift<-"adiff" 
+diffusion<-"sigmadiff"
+mod<-setModel(drift=drift, diffusion=diffusion, state.var="ATE_observed", time.var = "Duration", solve.var = "ATE_observed",xinit = 0.05)
+model<-setYuima(model=mod, data=setData(zoo(ESRALI$ATE_observed, order.by = ESRALI$Duration),delta=Delta))
+fit<-qmle(model, start=list(adiff=0.0,sigmadiff=0.07),lower=list(adiff=-0.03,sigmadiff=-1),upper=list(adiff=0.03,sigmadiff=1))
+```
+In this code chunk we specify that the starting value for the drift paramter is 0.0 and for the diffusion parameter is 0.07 for our. The band the parameters can vary in is -0.03 and 0.03 for the drift parameter and -1 and -1 for the diffusion parameter, and assume the time between measurements are 1/228. When the model has been fit, one need to come with educated guessess on how the two associaiton from the confounder is. It is known the 68\% of surgeons do not adjust their arm hence $f'(U_{t,rTAPP})=1/0.68=1.47$ and $f''(U_{t,rTAPP})=0$ and $77\%$ experienced a decrease in strain ($EF_{U_{t,1}Y_t}=0.77\cdot 1$) therefore the following code gives a data frame with simulated values of the confounder over time and with corresponding 95\% credibility intervals. 
+```{r simulated values of the confounder, eval=FALSE}
+U_t<-SDEconfounderYuima1d(fit, ATE=-1, EFXU=1.47, EFUY=0.77,time=ESRALI$Duration)
+```
+These values can be used to create plots. The code can be seen here
+```{r plot, eval=FALSE}
+plot(U_t)
+```
+and the plot for the parametric approach can be seen here
+```{r plot_true_para, eval=TRUE,include=FALSE}
+ESRALI$ATE_observed<-ESRALI$rTAPP-ESRALI$TAPP
+ESRALI$ATE_true<--1
+Delta<-1/228
+drift<-"adiff" 
+diffusion<-"sigmadiff"
+mod<-setModel(drift=drift, diffusion=diffusion, state.var="ATE_observed", time.var = "Duration", solve.var = "ATE_observed",xinit = 0.05)
+model<-setYuima(model=mod, data=setData(zoo(ESRALI$ATE_observed, order.by = ESRALI$Duration),delta=Delta))
+fit<-qmle(model, start=list(adiff=0.0,sigmadiff=0.07),lower=list(adiff=-0.03,sigmadiff=-1),upper=list(adiff=0.03,sigmadiff=1))
+U_t<-SDEconfounderYuima1d(fit, ATE=-1, EFXU=1.47, EFUY=0.77,time=ESRALI$Duration)
+plot(U_t)
+```

@@ -1,0 +1,32 @@
+Package: LongitudinalEvalue
+Type: Package
+Title: Sensitivity Analysis for Unmeasured Confounding in Longitudinal Studies
+Version: 0.1.0
+Author: Andreas Kristian Pedersen
+Maintainer: Andreas Kristian Pedersen <andreas.kristian.pedersen@rsyd.dk>
+Description: The LongitudinalEvalue package evaluates the sensitivity of a given
+    association in relation to unmeasured confounding. The package consists of
+    three functions. The first starts a Shiny app which assesses how strong a
+    time-independent confounder needs to be associated with the exposure and outcome to explain away a proposed causal
+    association from a longitudinal study. It can also be found at
+    https://andreaskpedersen.shinyapps.io/LongitudinalEvalue/ 
+    The second and third function simulates a time-dependent confounder over time, assuming only the dependency it has
+    with the binary exposure and the measured time-dependent outcome. The first of the two generates the confounder 
+    based on the fit from the yuima package and the second is a non-parametric method based on numerical schemes.
+License: GPL-3
+Encoding: UTF-8
+LazyData: true
+Imports:
+    ggplot2,
+    dplyr,
+    yuima,
+    shiny,
+    methods
+RoxygenNote: 7.3.2
+Suggests: 
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+Roxygen: list(markdown = TRUE)
+Depends: 
+    R (>= 3.5)
